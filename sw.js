@@ -1,5 +1,5 @@
 /* 프로그램 파일만 이 기기에 담아 두어 인터넷이 끊겨도 열리게 한다. 아이들 기록은 다루지 않는다 */
-const V='iep-board-3cde6daf62eb',FILES=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
+const V='iep-board-d21f9b50ad38',FILES=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
 const fill=()=>caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))));
 self.addEventListener('install',e=>e.waitUntil(fill().then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('iep-board-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
