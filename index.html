@@ -525,7 +525,7 @@ function draftTerm(S,gs){const out=[];let last=null;for(const g of gs){const c=c
     if(v)t+=v.dir?` ${v.head}${v.A}에서 ${roN(v.Z)} ${v.dir>0?'늘었습니다':'줄었습니다'}.`:` ${roN(v.head+v.Z)} 큰 변화는 없었습니다.`;out.push(t)}
   return last?out.join(' ')+` 앞으로도 ${NEXT[last.next]} 지원하겠습니다.`:''}
 
-/* ── 붙여 넣은 글 읽기 (나이스 '월별 개별화교육평가' 글 순서) ── */
+/* ── 붙여 넣은 글 읽기 (나이스 '월별 개별화교육계획' 글 순서) ── */
 const ALONE=new Set([...'수및후등때한두세네중잘더안꼭곧손발말공물옷책그이저몇각약총약매새첫']);
 /* 표의 좁은 칸 때문에 끊긴 줄 잇기. 낱말 가운데가 끊긴 곳과 띄어 쓸 곳을 어림한다 */
 /* 앞에 SURE가 붙은 줄은 앞줄에 자리가 남았는데도 줄이 바뀐 것이라 띄어쓰기가 확실하다 */
@@ -556,7 +556,7 @@ const rowOf=(area,span,goal,content,teach,prompt,warn=[])=>({area,from:span.from
 const mixed=r=>/평\s*가\s*계\s*획|발달영역|체크리스트|담당교사|학급\/반|교육목표|교육내용/.test(r.goal+r.content.join(''))||/\s-\s|교수\s*방법\s*:|촉진\s*전략\s*:/.test(r.goal)||(!r.content.length&&!r.teach&&!r.prompt);
 function parsePaste(text,today){const raw=String(text).replace(/\r/g,'').split('\n').map(l=>l.replace(/[\t\u00a0]+/g,' ').trim()).filter(Boolean),rows=[];
   if(!raw.length)return{rows,msg:'글이 비어 있어요. PDF를 열어 글을 모두 선택하고(Ctrl+A) 복사한(Ctrl+C) 뒤 여기에 붙여 넣어 주세요(Ctrl+V).'};
-  if(raw.some(l=>/학기별\s*개별화/.test(l))&&!raw.some(l=>/월별\s*개별화/.test(l)))return{rows,msg:'학기별 평가 글이에요. 달마다의 목표가 없어서 읽을 수 없어요. ‘월별 개별화교육평가’ PDF의 글을 붙여 주세요.'};
+  if(raw.some(l=>/학기별\s*개별화/.test(l))&&!raw.some(l=>/월별\s*개별화/.test(l)))return{rows,msg:'학기별 평가 글이에요. 달마다의 목표가 없어서 읽을 수 없어요. ‘월별 개별화교육계획’ PDF의 글을 붙여 주세요.'};
   let year=+(raw.map(l=>(l.match(/학년도\s*:?\s*(20\d\d)/)||[])[1]).find(Boolean)||0);const t=termOf(ymOf(today));if(!year)year=t.year;
   let area=-1,cur=null,st='off',edge=true;
   const per=new RegExp('^('+PER+')(?:\\s+(.*))?$');
@@ -577,16 +577,33 @@ function parsePaste(text,today){const raw=String(text).replace(/\r/g,'').split('
     if(st==='goal')cur.g.push(l);else if(st==='content')cur.c.push(l);else if(st==='teach')cur.t.push(l);else if(st==='prompt')cur.p.push(l);else edge=/^[가-힣]{2,4}$/.test(l)}
   done();
   const res=rows.filter(r=>r.g.length).map(r=>rowOf(r.area,spanOf(r.ms,year),joinLines(r.g),bullets(r.c),joinLines(r.t),joinLines(r.p)));
-  if(res.some(mixed))return{rows:[],msg:'복사한 글의 순서가 뒤섞여 있어서 목표를 제대로 읽을 수 없어요. ‘평가서 PDF 고르기’로 파일을 바로 골라 주세요. 그래도 안 되면 ‘직접 적기’로 넣을 수 있어요.'};
-  return{rows:res,msg:res.length?'':'목표를 찾지 못했어요. ‘월별 개별화교육평가’ PDF에서 표 제목(교육목표, 교육내용…)까지 함께 복사했는지 봐 주세요. 그래도 안 되면 ‘직접 적기’로 넣을 수 있어요.'}}
+  if(res.some(mixed))return{rows:[],msg:'복사한 글의 순서가 뒤섞여 있어서 목표를 제대로 읽을 수 없어요. ‘계획서 PDF 고르기’로 파일을 바로 골라 주세요. 그래도 안 되면 ‘직접 적기’로 넣을 수 있어요.'};
+  return{rows:res,msg:res.length?'':'목표를 찾지 못했어요. ‘월별 개별화교육계획’ PDF에서 표 제목(교육목표, 교육내용…)까지 함께 복사했는지 봐 주세요. 그래도 안 되면 ‘직접 적기’로 넣을 수 있어요.'}}
 /* ── PDF에서 뽑은 글자와 표의 칸으로 읽기 ── */
 const nows=s=>s.replace(/\s/g,'');
-const NOTMONTH='학기별 평가서예요. 달마다의 목표가 없어서 읽을 수 없어요. 나이스에서 ‘월별 개별화교육평가’를 PDF로 저장해 골라 주세요.';
+const NOTMONTH='학기별 평가서예요. 달마다의 목표가 없어서 읽을 수 없어요. 나이스에서 ‘월별 개별화교육계획’를 PDF로 저장해 골라 주세요.';
+/* 양식마다 다른 칸 이름. 앞에 있는 이름을 먼저 고른다. 해·학기 목표는 달마다의 목표가 아니라서 넣지 않는다 */
+const HEAD={g:'교육목표|월별교육목표|월별목표|월목표|이달의목표|단기목표|단기교육목표|개별화교육목표|개별화목표|지도목표|활동목표|목표',c:'교육내용|월별교육내용|활동내용|지도내용|교육활동|교육내용및활동|주요활동|교수학습활동|활동|내용',t:'교육방법|지도방법|교수방법|교육방법및전략|교수학습방법|교수전략|지도전략|지원전략|지원방법|촉진전략|방법',m:'월|월별|기간|시기|교육시기|실시시기|지도시기|교육기간|실시기간|지도기간',a:'영역|발달영역|교육영역|지도영역',n:'성명|유아명|아동명|유아이름|아동이름|이름'};
+for(const k in HEAD)HEAD[k]=HEAD[k].split('|');
+const label=s=>s.replace(/\([^)]*\)/g,'').replace(/[·ㆍ・,/:]/g,''),LABELS=new Set(Object.values(HEAD).flat().concat('평가'));
+const areaLike=s=>{const a=areaOf(s);if(a>=0)return a;const t=s.replace(/[\s·ㆍ・.,/()\d]/g,'');return /^(언어|말하기|듣기|의사)/.test(t)?1:/^(사회|정서|또래)/.test(t)?2:/^(대근육|소근육|신체|감각)/.test(t)?3:/^(적응|자조|신변|기본생활|일상생활)/.test(t)?4:/^(인지|학습)/.test(t)?0:-1};
+/* 한글이나 워드 표는 칸이 네모가 아니라 선으로 그려진다. 선으로 둘러싸인 칸을 찾는다. segs: [{x0,x1,y0,y1}] 가로나 세로 선 */
+function gridCells(segs){const hs=segs.filter(s=>s.x1-s.x0>=s.y1-s.y0).map(s=>({p:(s.y0+s.y1)/2,a:s.x0,b:s.x1})),vs=segs.filter(s=>s.x1-s.x0<s.y1-s.y0).map(s=>({p:(s.x0+s.x1)/2,a:s.y0,b:s.y1}));
+  const group=l=>{const o=[];for(const s of l.sort((a,b)=>a.p-b.p)){const k=o[o.length-1];if(k&&s.p-k.z<2.5){k.l.push(s);k.z=s.p}else o.push({p:s.p,z:s.p,l:[s]})}for(const k of o){k.p=(k.p+k.z)/2;k.l.sort((a,b)=>a.a-b.a)}return o.filter(k=>k.l.reduce((n,s)=>n+s.b-s.a,0)>=8)};
+  const Y=group(hs),X=group(vs),nx=X.length-1,ny=Y.length-1;if(nx<1||ny<1||nx>200||ny>400)return[];
+  /* 두 칸 사이에 선이 끝까지 있는지 */
+  const wall=(k,a,b)=>{let n=0,at=a;for(const s of k.l){const p=Math.max(at,s.a),q=Math.min(b,s.b);if(q>p){n+=q-p;at=q}}return n>=(b-a)*.6&&n>=b-a-4};
+  const up=[...Array(nx*ny).keys()],top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(i+1<nx&&!wall(X[i+1],Y[j].p,Y[j+1].p))up[top(k)]=top(k+1);if(j+1<ny&&!wall(Y[j+1],X[i].p,X[i+1].p))up[top(k)]=top(k+nx)}
+  const box=new Map();for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const r=top(j*nx+i),b=box.get(r)||{i0:i,i1:i,j0:j,j1:j,n:0};b.i0=Math.min(b.i0,i);b.i1=Math.max(b.i1,i);b.j1=j;b.n++;box.set(r,b)}
+  return[...box.values()].filter(b=>b.n===(b.i1-b.i0+1)*(b.j1-b.j0+1)).map(b=>({x0:X[b.i0].p,x1:X[b.i1+1].p,y0:Y[b.j0].p,y1:Y[b.j1+1].p}))}
+function parsePages(pages,today){const r=readTable(pages,today);if(r.rows.length||r.stop||!pages.some(p=>p.segs&&p.segs.length))return r;
+  return readTable(pages.map(p=>({...p,rects:gridCells(p.segs||[])})),today)}
 /* pages: [{items:[{x,y,w,h,s}], rects:[{x0,x1,y0,y1}]}] */
-function parsePages(pages,today){const no=msg=>({rows:[],msg}),all=pages.flatMap(p=>p.items);
-  if(!all.length)return no('글자가 없는 PDF예요. 종이를 찍거나 스캔한 파일은 읽을 수 없어요. 나이스에서 바로 저장한 PDF를 골라 주세요.');
+function readTable(pages,today){const no=(msg,stop)=>({rows:[],msg,stop}),all=pages.flatMap(p=>p.items);
+  if(!all.length)return no('글자가 없는 PDF예요. 종이를 찍거나 스캔한 파일은 읽을 수 없어요. 나이스나 한글에서 바로 저장한 PDF를 골라 주세요.');
   const whole=nows(all.map(i=>i.s).join('\n'));if(/학기별개별화/.test(whole)&&!/월별개별화/.test(whole))return no(NOTMONTH);
-  let year=0,area=-1,areaName='',col=null,cur=null;const rows=[],planned=[],names=new Set(),same=(a,b)=>Math.abs(a-b)<3;
+  let year=0,area=-1,areaName='',col=null,cur=null,lost=0;const rows=[],planned=[],names=new Set(),same=(a,b)=>Math.abs(a-b)<3;
   for(const pg of pages){const seen=new Set(),cells=[];
     for(const r of pg.rects){if(r.x1-r.x0<15||r.y1-r.y0<8)continue;const k=[r.x0,r.x1,r.y0,r.y1].map(Math.round).join();if(!seen.has(k)){seen.add(k);cells.push({...r,it:[]})}}
     cells.sort((a,b)=>(a.x1-a.x0)*(a.y1-a.y0)-(b.x1-b.x0)*(b.y1-b.y0));
@@ -594,20 +611,30 @@ function parsePages(pages,today){const no=msg=>({rows:[],msg}),all=pages.flatMap
     /* 한 줄이 여러 조각이면 이어서 줄로 */
     for(const c of cells){c.it.sort((a,b)=>Math.abs(a.y-b.y)<a.h*.5?a.x-b.x:a.y-b.y);c.ln=[];for(const i of c.it){const l=c.ln[c.ln.length-1];if(l&&Math.abs(l.y-i.y)<i.h*.5){const g=i.x-(l.x+l.w);l.s+=(g>i.h*.2?' ':'')+i.s;l.w=i.x+i.w-l.x}else c.ln.push({x:i.x,y:i.y,w:i.w,h:i.h,s:i.s})}c.t=nows(c.ln.map(l=>l.s).join(''))}
     const right=c=>cells.find(d=>same(d.x0,c.x1)&&same(d.y0,c.y0)&&same(d.y1,c.y1)),find=t=>cells.find(c=>c.t===t);
-    const nm=find('성명'),nv=nm&&right(nm);if(nv&&nv.t)names.add(nv.t);
-    const ac=find('영역'),av=ac&&right(ac);if(av&&av.t){area=areaOf(av.t);areaName=av.ln.map(l=>l.s).join(' ');cur=null}
-    const g=find('교육목표'),c=find('교육내용'),t=find('교육방법');if(g&&c&&t)col={g,c,t,top:g.y1};
-    if(!col)continue;const top=g&&c&&t?g.y1:0;
-    const at=(h,r)=>cells.find(d=>same(d.x0,h.x0)&&same(d.x1,h.x1)&&same(d.y0,r.y0)&&same(d.y1,r.y1));
-    const list=cells.filter(d=>same(d.x0,col.g.x0)&&same(d.x1,col.g.x1)&&d.y0>=top-3&&d!==g).sort((a,b)=>a.y0-b.y0);let head=true;
-    for(const d of list){const mc=cells.find(q=>same(q.x1,d.x0)&&same(q.y0,d.y0)&&same(q.y1,d.y1)),cc=at(col.c,d),tc=at(col.t,d);if(!cc||!tc)continue;
-      const mt=mc?mc.t:'';if(!mt&&!d.t&&!cc.t&&!tc.t){head=false;continue}
-      if(!mt&&head&&cur){cur.g.push(...d.ln);cur.c.push(...cc.ln);cur.t.push(...tc.ln);head=false;continue}
-      cur={area,areaName,mt,g:[...d.ln],c:[...cc.ln],t:[...tc.ln]};rows.push(cur);head=false}
-    const ph=find('발달영역');if(ph)for(const d of cells)if(same(d.x0,ph.x0)&&same(d.x1,ph.x1)&&d.y0>ph.y0+3){const mc=cells.find(q=>same(q.x1,d.x0)&&same(q.y0,d.y0)&&same(q.y1,d.y1)),ms=mc&&monthList(mc.t),a=areaOf(d.t);if(ms&&a>=0)planned.push({a,ms})}}
-  if(names.size>1)return no('여러 아이의 평가서가 한 파일에 들어 있어요. 기록이 섞이지 않게 한 아이의 평가서만 PDF로 저장해 골라 주세요.');
-  if(!rows.length)return no('목표가 있는 표를 찾지 못했어요. 나이스의 ‘월별 개별화교육평가’ PDF가 맞는지 봐 주세요. 맞는데도 안 되면 ‘글 붙여 넣기’나 ‘직접 적기’로 넣어 주세요.');
-  const warn=[];if(!year){year=termOf(ymOf(today)).year;warn.push(`학년도를 찾지 못해서 ${year}학년도로 넣었어요. 달을 꼭 봐 주세요.`)}
+    const nm=cells.find(c=>HEAD.n.includes(label(c.t))),nv=nm&&right(nm);if(nv&&nv.t&&!LABELS.has(label(nv.t)))names.add(nv.t);
+    /* 표의 제목 줄: 목표 칸과 같은 줄에서 나머지 칸을 찾는다 */
+    const pick=(k,l)=>{for(const w of HEAD[k]){const c=l.find(c=>label(c.t)===w);if(c)return c}},hits=[];
+    for(const w of HEAD.g)for(const g of cells.filter(c=>label(c.t)===w)){if(hits.some(h=>same(h.g.y0,g.y0)))continue;const l=cells.filter(c=>c!==g&&same(c.y0,g.y0)&&c.t),c=pick('c',l),t=pick('t',l.filter(x=>x!==c));if(c||t)hits.push({g,c,t,m:pick('m',l),a:pick('a',l)})}
+    hits.sort((a,b)=>a.g.y0-b.g.y0);
+    /* 한 쪽에 표가 여러 개면 제목 줄마다 나누어 읽는다. 첫 제목 줄 위는 앞쪽에서 이어진 표다 */
+    for(let hi=hits.length&&!col?0:-1;hi<Math.max(hits.length,0);hi++){const hit=hits[hi],lo=hi>0?hits[hi-1].g.y1:-1e9,hiY=hits[hi+1]?hits[hi+1].g.y0:1e9;if(hi<0&&hits.length&&!cells.some(d=>same(d.x0,col.g.x0)&&same(d.x1,col.g.x1)&&d.y1<=hits[0].g.y0+3))continue;
+    const ac=(hit||!hits.length)&&cells.filter(c=>label(c.t)==='영역'&&!hits.some(h=>h.a===c)&&(!hit||c.y0>lo-3&&(c.y0<hit.g.y0||hits.length<2))).sort((a,b)=>b.y0-a.y0)[0],av=ac&&right(ac);if(av&&av.t&&!LABELS.has(label(av.t))){area=areaLike(av.t);areaName=av.ln.map(l=>l.s).join(' ');cur=null}
+    if(hit)col=hit;const g=hit&&hit.g;
+    if(!col)continue;const top=hit?Math.max(...[hit.g,hit.c,hit.t].filter(Boolean).map(c=>c.y1)):0;
+    const tm=nows(pg.items.map(i=>i.s).join('')).match(/(\d{1,2})월의?(?:월별)?(?:개별화|교육계획|지도계획)/),pm=tm&&+tm[1]>0&&+tm[1]<13?tm[1]+'월':'';
+    /* 그 줄의 칸. 여러 줄을 합친 칸이면 합친 칸을, 목표 하나에 내용이 여러 칸이면 모두 이어서 */
+    const at=(h,r)=>{const l=cells.filter(d=>same(d.x0,h.x0)&&same(d.x1,h.x1)),y=(r.y0+r.y1)/2,e=l.find(d=>same(d.y0,r.y0)&&same(d.y1,r.y1))||l.find(d=>d.y0<y&&d.y1>y&&d.y0<=r.y0+3&&d.y1>=r.y1-3);if(e)return e;
+      const s=l.filter(d=>d.y0>=r.y0-3&&d.y1<=r.y1+3).sort((a,b)=>a.y0-b.y0);return s.length?{t:s.map(d=>d.t).join(''),ln:s.flatMap(d=>d.ln.map((q,i)=>i||/^[-–•]/.test(q.s)?q:{...q,s:'- '+q.s}))}:null},none={t:'',ln:[]};
+    const list=cells.filter(d=>same(d.x0,col.g.x0)&&same(d.x1,col.g.x1)&&d.y0>=top-3&&d.y1<=hiY+3&&d!==g).sort((a,b)=>a.y0-b.y0);let head=true;
+    for(const d of list){const mc=col.m?at(col.m,d):col.a?null:cells.find(q=>same(q.x1,d.x0)&&same(q.y0,d.y0)&&same(q.y1,d.y1)),cc=col.c?at(col.c,d):none,tc=col.t?at(col.t,d):none;if(LABELS.has(label(d.t)))continue;if(!cc||!tc){if(d.t&&(cc||tc))lost++;continue}
+      const monthly=col.m||!col.a&&!pm,mt=mc&&(col.m||!pm||monthList(mc.t))?mc.t:pm;if(col.a){const ax=at(col.a,d);if(ax&&ax.t){area=areaLike(ax.t);areaName=ax.ln.map(l=>l.s).join(' ')}}if(!d.t&&!cc.t&&!tc.t&&(!mt||!monthly||col.a)){head=false;continue}
+      if(monthly&&!mt&&head&&cur){cur.g.push(...d.ln);cur.c.push(...cc.ln);cur.t.push(...tc.ln);head=false;continue}
+      cur={area,areaName,mt,g:[...d.ln],c:[...cc.ln],t:[...tc.ln]};rows.push(cur);head=false}}
+    const ph=find('발달영역');if(ph&&!hits.some(h=>h.a===ph))for(const d of cells)if(same(d.x0,ph.x0)&&same(d.x1,ph.x1)&&d.y0>ph.y0+3){const mc=cells.find(q=>same(q.x1,d.x0)&&same(q.y0,d.y0)&&same(q.y1,d.y1)),ms=mc&&monthList(mc.t),a=areaOf(d.t);if(ms&&a>=0)planned.push({a,ms})}}
+  if(!year){const m=whole.match(/(20\d\d)학년도/);if(m)year=+m[1]}
+  if(names.size>1)return no('여러 아이의 계획서가 한 파일에 들어 있어요. 기록이 섞이지 않게 한 아이의 계획서만 PDF로 저장해 골라 주세요.',1);
+  if(!rows.length)return no('목표가 있는 표를 찾지 못했어요. 달과 ‘교육목표’, ‘교육내용’, ‘교육방법’ 칸이 있는 ‘월별 개별화교육계획’ PDF가 맞는지 봐 주세요. 양식이 많이 다르면 ‘글 붙여 넣기’나 ‘직접 적기’로 넣어 주세요.');
+  const warn=[];if(lost)warn.push(`칸 모양이 달라서 읽지 못한 줄이 ${lost}개 있어요. 원본과 견주어 보고, 빠진 목표는 ‘직접 적기’로 넣어 주세요.`);if(!year){year=termOf(ymOf(today)).year;warn.push(`학년도를 찾지 못해서 ${year}학년도로 넣었어요. 달을 꼭 봐 주세요.`)}
   /* 글자 단위로 줄이 바뀌므로, 다음 글자가 들어갈 자리가 남았는데 바뀐 줄은 띄어쓰기다 */
   const wide=k=>Math.max(0,...rows.flatMap(r=>r[k].map(l=>l.w)));const W={g:wide('g'),c:wide('c'),t:wide('t')};
   const txt=(ls,k)=>ls.map((l,i)=>{const p=ls[i-1];return p&&p.w+l.h*(/^[가-힣○]/.test(l.s)?1:.5)<=W[k]-.5?SURE+l.s:l.s});
@@ -930,19 +957,25 @@ function draw0(t,lv,seed,tx,bw){
 /* ── PDF 읽기: 파일은 이 기기 안에서만 열고, 어디로도 보내지 않는다 ── */
 /* 읽는 도구는 처음 쓸 때 한 번만 켠다 */
 function pdfTool(){if(!globalThis.pdfjsMini){const s=document.createElement('script');s.textContent=$('#pdftool').textContent;document.head.append(s);s.remove()}return globalThis.pdfjsMini}
-/* 쪽마다 글자 조각과 표의 칸(네모)을 화면 좌표로 뽑는다 */
+/* 길 하나에서 가로선과 세로선을 뽑는다. 가늘고 긴 네모도 선으로 본다(워드 표) */
+function lineSegs(d,q,stroke,out){let p=null,s=null,pts=[];const seg=(a,b)=>{const A=q(...a),B=q(...b),w=Math.abs(A[0]-B[0]),h=Math.abs(A[1]-B[1]);if(Math.min(w,h)<1&&Math.max(w,h)>=1)out.push({x0:Math.min(A[0],B[0]),x1:Math.max(A[0],B[0]),y0:Math.min(A[1],B[1]),y1:Math.max(A[1],B[1])})};
+  const end=()=>{if(pts.length>=4){const Q=pts.map(a=>q(...a)),x=Q.map(a=>a[0]),y=Q.map(a=>a[1]),b={x0:Math.min(...x),x1:Math.max(...x),y0:Math.min(...y),y1:Math.max(...y)};if(Math.min(b.x1-b.x0,b.y1-b.y0)<4&&Math.max(b.x1-b.x0,b.y1-b.y0)>=1){out.push(b);pts=[];return}}
+    if(stroke)for(let i=1;i<pts.length;i++)seg(pts[i-1],pts[i]);pts=[]};
+  for(let i=0;i<d.length;){const o=d[i++];if(o===0){end();p=s=[d[i],d[i+1]];pts=[p];i+=2}else if(o===1){p=[d[i],d[i+1]];pts.push(p);i+=2}else if(o===2||o===3){i+=o===2?6:4;pts=[[d[i-2],d[i-1]]]}else if(o===4){if(s)pts.push(s)}else break}
+  end()}
+/* 쪽마다 글자 조각과 표의 칸(네모), 선을 화면 좌표로 뽑는다 */
 async function readPages(buf){const P=pdfTool();if(!P)throw Error('tool');const task=P.getDocument({data:new Uint8Array(buf),disableFontFace:true,useSystemFonts:false,useWasm:false,isEvalSupported:false,verbosity:0});
   try{const doc=await task.promise,out=[];if(doc.numPages>80)throw Error('pages');
     for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),vt=pg.getViewport({scale:1}).transform,[tc,ol]=await Promise.all([pg.getTextContent(),pg.getOperatorList()]);
-      const items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>{const m=P.Util.transform(vt,i.transform);return{x:m[4],y:m[5],w:i.width,h:Math.hypot(m[2],m[3]),s:i.str}}),rects=[],st=[];let c=[1,0,0,1,0,0];
+      const items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>{const m=P.Util.transform(vt,i.transform);return{x:m[4],y:m[5],w:i.width,h:Math.hypot(m[2],m[3]),s:i.str}}),rects=[],segs=[],st=[];let c=[1,0,0,1,0,0];
       ol.fnArray.forEach((f,i)=>{const a=ol.argsArray[i];if(f===P.OPS.save)st.push(c);else if(f===P.OPS.restore)c=st.pop()||c;else if(f===P.OPS.transform)c=P.Util.transform(c,a);
-        else if(f===P.OPS.constructPath&&a[2]){const m=a[2],T=P.Util.transform(vt,c),q=(x,y)=>[T[0]*x+T[2]*y+T[4],T[1]*x+T[3]*y+T[5]],A=q(m[0],m[1]),B=q(m[2],m[3]);rects.push({x0:Math.min(A[0],B[0]),x1:Math.max(A[0],B[0]),y0:Math.min(A[1],B[1]),y1:Math.max(A[1],B[1])})}});
-      out.push({items,rects})}
+        else if(f===P.OPS.constructPath&&a[2]){const m=a[2],T=P.Util.transform(vt,c),q=(x,y)=>[T[0]*x+T[2]*y+T[4],T[1]*x+T[3]*y+T[5]],A=q(m[0],m[1]),B=q(m[2],m[3]);rects.push({x0:Math.min(A[0],B[0]),x1:Math.max(A[0],B[0]),y0:Math.min(A[1],B[1]),y1:Math.max(A[1],B[1])});const O=P.OPS,fn=a[0],dd=a[1]&&a[1][0];if(fn!==O.endPath&&fn!==O.clip&&dd&&dd.length&&segs.length<3e4)lineSegs(dd,q,[O.stroke,O.closeStroke,O.fillStroke,O.eoFillStroke,O.closeFillStroke,O.closeEOFillStroke].includes(fn),segs)}});
+      out.push({items,rects,segs})}
     return out}finally{task.destroy()}}
 async function pdfGoals(file,today){let pages;
   const buf=await file.arrayBuffer().catch(()=>null);if(!buf)return{rows:[],msg:'파일을 열지 못했어요. 파일이 다른 곳으로 옮겨졌는지 보고 다시 골라 주세요.'};
-  if(!/%PDF-/.test(String.fromCharCode(...new Uint8Array(buf.slice(0,1024)))))return{rows:[],msg:'PDF 파일이 아니에요. 나이스에서 PDF로 저장한 ‘월별 개별화교육평가’ 파일을 골라 주세요.'};
-  try{pages=await readPages(buf)}catch(e){return{rows:[],msg:e&&e.name==='PasswordException'?'암호가 걸린 PDF예요. 암호를 푼 파일을 고르거나, 열어서 글을 붙여 넣어 주세요.':e&&e.message==='pages'?'쪽수가 너무 많아요. 한 아이의 평가서만 담긴 파일을 골라 주세요.':'이 PDF를 읽지 못했어요. 나이스에서 다시 저장해 보고, 그래도 안 되면 ‘글 붙여 넣기’나 ‘직접 적기’로 넣어 주세요.'}}
+  if(!/%PDF-/.test(String.fromCharCode(...new Uint8Array(buf.slice(0,1024)))))return{rows:[],msg:'PDF 파일이 아니에요. ‘월별 개별화교육계획’을 PDF로 저장해서 골라 주세요. 한글 파일은 한글에서 ‘PDF로 저장하기’를 하면 돼요.'};
+  try{pages=await readPages(buf)}catch(e){return{rows:[],msg:e&&e.name==='PasswordException'?'암호가 걸린 PDF예요. 암호를 푼 파일을 고르거나, 열어서 글을 붙여 넣어 주세요.':e&&e.message==='pages'?'쪽수가 너무 많아요. 한 아이의 계획서만 담긴 파일을 골라 주세요.':'이 PDF를 읽지 못했어요. PDF로 다시 저장해 보고, 그래도 안 되면 ‘글 붙여 넣기’나 ‘직접 적기’로 넣어 주세요.'}}
   return parsePages(pages,today)}
 
 /* ── 저장: 이 브라우저 안에만. 하루에 한 번 어제 것을 따로 남긴다 ── */
@@ -1077,7 +1110,7 @@ const hd=t=>`<div class="hd"><h2>${t}</h2><button class="btn" data-a="close">닫
 const hint='<p class="hint" id="hint" role="alert"></p>';
 function dAsk(title,text,yes,fn,back){ask={fn,back};open(`<div class="ask"><h2>${title}</h2><p>${text}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="askno">그만두기</button><button class="btn pri" data-a="askyes">${yes}</button></div></div>`)}
 /* 처음 화면 */
-function dStart(){open(`<div class="start"><h2>틈틈IEP 스튜디오</h2><p>개별화교육 목표를 하루 일과 속에서 챙기고 기록하는 프로그램이에요.</p><ul class="sint">${[['open-book','목표를 넣어요','평가서 PDF를 고르면 목표를 읽어 와서 하루 일과에 넣어 드려요.'],['mobile-phone','그날그날 기록해요',canLink()?'폰과 연결하면 활동이 끝난 자리에서 바로 한 번 눌러 기록해요.':'활동이 끝나면 어떻게 했는지 한 번만 눌러요.'],['crayon','활동지와 평가서가 나와요','목표에 맞는 활동지를 인쇄하고, 기록이 모이면 평가서 초안이 나와요.']].map(([k,h,s])=>`<li><svg viewBox="0 0 128 128" aria-hidden="true">${PIC[k]}</svg><b>${h}</b><span>${s}</span></li>`).join('')}</ul><div class="stg">${S.guided?'<button class="btn pri" data-a="wiz" data-v="0">우리 반 시작하기</button><button class="btn" data-a="help">예시 다시 보기</button>':'<button class="btn pri" data-a="help">예시 먼저 보기 (추천)</button><p class="sub sm">지어낸 아이들의 화면에서 눌러 보며 배워요. 2분 정도면 돼요.</p><button class="btn" data-a="wiz" data-v="0">우리 반 시작하기</button>'}</div><div class="sts"><p class="sub sm">쓰던 기록이 있거나 설치하고 싶으면</p><button class="btn" data-a="import">백업 파일 불러오기</button>${canLink()?'<button class="btn" data-a="link">쓰던 기기와 연결하기</button>':''}${insStart()}</div><p class="sub sm">기록은 지금 쓰는 이 기기의 이 브라우저에만 저장돼요. 다른 곳으로 옮기거나 잃어버리지 않으려면 설정에서 백업해 주세요.</p></div>`,1)}
+function dStart(){open(`<div class="start"><h2>틈틈IEP 스튜디오</h2><p>개별화교육 목표를 하루 일과 속에서 챙기고 기록하는 프로그램이에요.</p><ul class="sint">${[['open-book','목표를 넣어요','계획서 PDF를 고르면 목표를 읽어 와서 하루 일과에 넣어 드려요.'],['mobile-phone','그날그날 기록해요',canLink()?'폰과 연결하면 활동이 끝난 자리에서 바로 한 번 눌러 기록해요.':'활동이 끝나면 어떻게 했는지 한 번만 눌러요.'],['crayon','활동지와 평가서가 나와요','목표에 맞는 활동지를 인쇄하고, 기록이 모이면 평가서 초안이 나와요.']].map(([k,h,s])=>`<li><svg viewBox="0 0 128 128" aria-hidden="true">${PIC[k]}</svg><b>${h}</b><span>${s}</span></li>`).join('')}</ul><div class="stg">${S.guided?'<button class="btn pri" data-a="wiz" data-v="0">우리 반 시작하기</button><button class="btn" data-a="help">예시 다시 보기</button>':'<button class="btn pri" data-a="help">예시 먼저 보기 (추천)</button><p class="sub sm">지어낸 아이들의 화면에서 눌러 보며 배워요. 2분 정도면 돼요.</p><button class="btn" data-a="wiz" data-v="0">우리 반 시작하기</button>'}</div><div class="sts"><p class="sub sm">쓰던 기록이 있거나 설치하고 싶으면</p><button class="btn" data-a="import">백업 파일 불러오기</button>${canLink()?'<button class="btn" data-a="link">쓰던 기기와 연결하기</button>':''}${insStart()}</div><p class="sub sm">기록은 지금 쓰는 이 기기의 이 브라우저에만 저장돼요. 다른 곳으로 옮기거나 잃어버리지 않으려면 설정에서 백업해 주세요.</p></div>`,1)}
 /* 첫 설정: 아이와 반 → 반마다 시간표 → 되풀이 활동 */
 let wz=0,wr=0,W=null;
 const kidsHint=()=>{const a=W.kids.filter(k=>!k.out),n=W.rooms.map(r=>r.name.trim());if(!a.length)return'아이를 한 명 이상 넣어 주세요.';if(a.some(k=>!k.name.trim()))return'별칭이 비어 있는 칸이 있어요. 적거나 ‘빼기’를 눌러 주세요.';if(new Set(a.map(k=>k.name.trim())).size<a.length)return'같은 별칭이 두 번 있어요. 헷갈리지 않게 하나를 바꿔 주세요.';
@@ -1139,7 +1172,7 @@ function dDay(d,kind){const es=S.events.filter(e=>evOn(e,d)),off=kind==='off';op
 
 /* ── 목표 넣기 ── */
 function dGoals(){if(!kids().length){A.wiz(0);return}const k=curKid(),gs=S.goals.filter(g=>g.kid===k).sort((a,b)=>a.from<b.from?1:a.from>b.from?-1:a.area-b.area),ym=ymOf(TODAY);
-  open(hd('목표 넣기')+`<div class="gw">${kidsBar('gkid')}<div class="row gadd" style="margin:1rem 0 .4rem"><button class="btn pri" data-a="pdf">평가서 PDF 고르기</button><button class="btn" data-a="paste">글 붙여 넣기</button><button class="btn" data-a="goal">직접 적기</button></div><p class="sub sm" style="margin-bottom:1rem">나이스에서 저장한 ‘월별 개별화교육평가’ PDF를 고르면 목표를 읽어 와요. PDF는 이 기기 안에서만 읽고 저장하지 않아요.</p>${gs.length?`<table class="form"><thead><tr><th style="width:7.5rem">달</th><th style="width:6.5rem">영역</th><th>목표</th><th style="width:6rem"></th></tr></thead><tbody>${gs.map(g=>`<tr class="${g.from<=ym&&ym<=g.to?'cur':''}"><td>${g.from.slice(0,4)}년<br>${monthsText(g)}</td><td>${AREAS[g.area]}</td><td><b>${esc(g.short)}</b><br>${esc(g.goal)}<br><span class="sub sm">${g.fit.length?g.fit.map(f=>FITS[f]).join(', '):'들어갈 시간을 고르지 않았어요'}</span></td><td><button class="btn" data-a="goal" data-v="${g.id}">고치기</button><button class="btn" style="margin-top:.35rem" data-a="mk" data-v="${g.id}">활동지</button></td></tr>`).join('')}</tbody></table>`:`<p class="done" style="background:#eef3f9;color:var(--ink)">${esc(name(k))}의 목표가 아직 없어요.</p>`}</div>`);tourGoals()}
+  open(hd('목표 넣기')+`<div class="gw">${kidsBar('gkid')}<div class="row gadd" style="margin:1rem 0 .4rem"><button class="btn pri" data-a="pdf">계획서 PDF 고르기</button><button class="btn" data-a="paste">글 붙여 넣기</button><button class="btn" data-a="goal">직접 적기</button></div><p class="sub sm" style="margin-bottom:1rem">‘월별 개별화교육계획’ PDF를 고르면 목표를 읽어 와요. PDF는 이 기기 안에서만 읽고 저장하지 않아요.</p>${gs.length?`<table class="form"><thead><tr><th style="width:7.5rem">달</th><th style="width:6.5rem">영역</th><th>목표</th><th style="width:6rem"></th></tr></thead><tbody>${gs.map(g=>`<tr class="${g.from<=ym&&ym<=g.to?'cur':''}"><td>${g.from.slice(0,4)}년<br>${monthsText(g)}</td><td>${AREAS[g.area]}</td><td><b>${esc(g.short)}</b><br>${esc(g.goal)}<br><span class="sub sm">${g.fit.length?g.fit.map(f=>FITS[f]).join(', '):'들어갈 시간을 고르지 않았어요'}</span></td><td><button class="btn" data-a="goal" data-v="${g.id}">고치기</button><button class="btn" style="margin-top:.35rem" data-a="mk" data-v="${g.id}">활동지</button></td></tr>`).join('')}</tbody></table>`:`<p class="done" style="background:#eef3f9;color:var(--ink)">${esc(name(k))}의 목표가 아직 없어요.</p>`}</div>`);tourGoals()}
 const ymOpts=v=>{const t=termOf(ymOf(TODAY)),s=(t.year-1)+'-03',l=Array.from({length:36},(_,i)=>addM(s,i));if(v&&!l.includes(v))l.push(v);return l.map(y=>`<option value="${y}" ${y===v?'selected':''}>${y.slice(0,4)}년 ${+y.slice(5)}월</option>`).join('')};
 const fitBox=(fit,n='fit')=>`<div class="fits">${Object.entries(FITS).map(([k,t])=>`<label><input type="checkbox" name="${n}" value="${k}" ${fit.includes(k)?'checked':''}><span>${t}</span></label>`).join('')}</div>`;
 function dGoal(id){const m=ymOf(TODAY),g=id?G(id):{area:0,from:m,to:m,short:'',goal:'',content:[],teach:'',prompt:'',fit:['special'],steps:['','',''],how:[],method:'도움 정도'},f=(l,n,v,o='')=>`<label>${l}<input name="${n}" type="text" class="inp" value="${esc(v)}" ${o}></label>`,ta=(l,n,v,r,o='')=>`<label>${l}<textarea name="${n}" class="inp" rows="${r}" ${o}>${esc(v)}</textarea></label>`;
@@ -1152,11 +1185,11 @@ function dGoal(id){const m=ymOf(TODAY),g=id?G(id):{area:0,from:m,to:m,short:'',g
   <div class="row" style="justify-content:space-between;margin-top:.8rem">${id?`<button type="button" class="btn" data-a="delgoal" data-v="${id}">목표 지우기</button>`:'<span></span>'}<button class="btn pri">저장하기</button></div></form>`,1)}
 let PR=null,PS=null;
 /* PDF 고르기 → 읽기 → 확인 */
-function dPdf(msg,busy){open(`<div class="hd"><h2>${esc(name(curKid()))}, 평가서 PDF 읽기</h2>${busy?'':'<button class="btn" data-a="goals">목록으로</button>'}</div><div class="gw">${busy?'<p role="status">PDF를 읽고 있어요…</p>':`<p class="warn" role="alert">${esc(msg)}</p><div class="row" style="margin-top:1rem"><button class="btn pri" data-a="pdf">다른 PDF 고르기</button><button class="btn" data-a="paste">글 붙여 넣기</button><button class="btn" data-a="goal">직접 적기</button></div>`}</div>`,1)}
+function dPdf(msg,busy){open(`<div class="hd"><h2>${esc(name(curKid()))}, 계획서 PDF 읽기</h2>${busy?'':'<button class="btn" data-a="goals">목록으로</button>'}</div><div class="gw">${busy?'<p role="status">PDF를 읽고 있어요…</p>':`<p class="warn" role="alert">${esc(msg)}</p><div class="row" style="margin-top:1rem"><button class="btn pri" data-a="pdf">다른 PDF 고르기</button><button class="btn" data-a="paste">글 붙여 넣기</button><button class="btn" data-a="goal">직접 적기</button></div>`}</div>`,1)}
 function pickPdf(){const f=document.createElement('input');f.type='file';f.accept='.pdf,application/pdf';f.id='pdff';f.style.display='none';document.body.append(f);f.oncancel=()=>f.remove();
   f.onchange=async()=>{const file=f.files[0],kid=curKid();f.remove();if(!file)return;dPdf('',1);const mark=$('#dlg').firstChild;let r;try{r=await pdfGoals(file,TODAY)}catch(e){r={msg:'PDF를 읽다가 멈췄어요. ‘글 붙여 넣기’나 ‘직접 적기’로 넣어 주세요.'}}
     if($('#dlg').firstChild!==mark||!$('#dlg').open||curKid()!==kid)return;if(r.msg)return dPdf(r.msg);PR=r.rows;PS={pdf:1,warn:r.warn||[],name:r.name};dReview()};f.click()}
-function dPaste(){PR=null;open(`<div class="hd"><h2>${esc(name(curKid()))}, 글 붙여 넣기</h2><button class="btn" data-a="goals">목록으로</button></div><form data-form="paste" class="gw"><ol class="how"><li>나이스에서 받은 <b>월별 개별화교육평가</b> PDF를 열어요.</li><li>글을 모두 고르고(Ctrl+A) 복사해요(Ctrl+C).</li><li>아래 칸에 붙여 넣어요(Ctrl+V).</li></ol><textarea name="x" class="inp" rows="10" aria-label="평가서 글"></textarea><p class="sub sm">목표, 교육내용, 교육방법만 골라 읽어요. 아이 이름, 선생님 이름, 평가 글은 저장하지 않아요.</p>${hint}<div class="row" style="justify-content:flex-end;margin-top:.6rem"><button class="btn pri">읽기</button></div></form>`,1);$('#dlg textarea').focus()}
+function dPaste(){PR=null;open(`<div class="hd"><h2>${esc(name(curKid()))}, 글 붙여 넣기</h2><button class="btn" data-a="goals">목록으로</button></div><form data-form="paste" class="gw"><ol class="how"><li>나이스에서 받은 <b>월별 개별화교육계획</b> PDF를 열어요.</li><li>글을 모두 고르고(Ctrl+A) 복사해요(Ctrl+C).</li><li>아래 칸에 붙여 넣어요(Ctrl+V).</li></ol><textarea name="x" class="inp" rows="10" aria-label="계획서 글"></textarea><p class="sub sm">목표, 교육내용, 교육방법만 골라 읽어요. 아이 이름, 선생님 이름, 평가 글은 저장하지 않아요.</p>${hint}<div class="row" style="justify-content:flex-end;margin-top:.6rem"><button class="btn pri">읽기</button></div></form>`,1);$('#dlg textarea').focus()}
 const dupOf=r=>S.goals.find(g=>g.kid===curKid()&&g.area===r.area&&g.from<=r.to&&r.from<=g.to);
 function dReview(){open(`<div class="hd"><h2>${esc(name(curKid()))}, 읽은 목표 ${PR.length}개</h2><button class="btn" data-a="${PS.pdf?'pdf':'paste'}">${PS.pdf?'다른 PDF 고르기':'다시 붙여 넣기'}</button></div><form data-form="review" class="gw">${PS.name?`<p class="who">PDF 속 이름은 <b>${esc(PS.name)}</b>, 넣을 곳은 <b>${esc(name(curKid()))}</b>${jo(name(curKid()),'이에요','예요').slice(name(curKid()).length)}. 같은 아이인지 봐 주세요. PDF 속 이름은 저장하지 않아요.</p>`:''}${PS.warn.map(w=>`<p class="warnbox">${esc(w)}</p>`).join('')}<p><b>원본과 맞는지 봐 주세요.</b> 줄이 바뀐 곳은 띄어쓰기가 틀릴 수 있어요. 시간은 미리 골라 둔 것이니 맞게 바꿔 주세요.</p>${PR.map((r,i)=>{const dup=dupOf(r);return `<section class="rv"><div class="row"><label class="row ck"><input type="checkbox" name="on${i}" ${dup?'':'checked'}><b>넣기</b></label><select name="area${i}" class="inp" aria-label="영역"><option value="-1">영역 고르기</option>${AREAS.map((a,j)=>`<option value="${j}" ${j===r.area?'selected':''}>${a}</option>`).join('')}</select><select name="from${i}" class="inp" aria-label="시작하는 달">${r.from?'':'<option value="">시작하는 달</option>'}${ymOpts(r.from)}</select><select name="to${i}" class="inp" aria-label="끝나는 달">${r.to?'':'<option value="">끝나는 달</option>'}${ymOpts(r.to)}</select></div>${r.warn.map(w=>`<p class="warnbox">${esc(w)}</p>`).join('')}<label>짧은 이름 (시간표에 보여요. 알아보기 쉽게 고쳐 주세요)<input name="short${i}" type="text" maxlength="14" class="inp" value="${esc(r.short)}"></label>${dup?`<p class="warn">같은 영역의 같은 달에 이미 ‘${esc(dup.short)}’ 목표가 있어서 빼 두었어요.</p>`:''}<label>교육목표<textarea name="goal${i}" class="inp" rows="1">${esc(r.goal)}</textarea></label><label>교육내용<textarea name="content${i}" class="inp" rows="2">${esc(r.content.join('\n'))}</textarea></label><div class="two"><label>교수 방법<input type="text" name="teach${i}" class="inp" value="${esc(r.teach)}"></label><label>촉진 전략<input type="text" name="prompt${i}" class="inp" value="${esc(r.prompt)}"></label></div><p class="fl">어느 시간에 하나요</p>${fitBox(r.fit,'fit'+i)}</section>`}).join('')}${hint}<div class="row" style="justify-content:flex-end;margin-top:.6rem"><button class="btn pri">고른 목표 저장하기</button></div></form>`,1);grow()}
 /* 글이 길어도 칸 안에 숨지 않게 */
@@ -1376,7 +1409,7 @@ Object.assign(A,{ai:dAi,
 /* ── 처음 사용 안내: 화면을 어둡게 하고 볼 곳만 밝게 ──
    S.tour: 'a' 첫 안내를 기다림 → 'b' 둘째 안내를 기다림 → 없음(끝, 또는 옛 기록·백업을 이어받은 사람) */
 let TR=null;
-const TCOPY={goals:['목표를 넣는 방법을 골라 주세요','평가서 PDF가 있으면 ‘평가서 PDF 고르기’가 가장 빨라요.'],
+const TCOPY={goals:['목표를 넣는 방법을 골라 주세요','계획서 PDF가 있으면 ‘계획서 PDF 고르기’가 가장 빨라요.'],
  chip:['이 시간에 챙길 목표예요','누르면 어떻게 도울지 나와요.'],
  lv:['활동이 끝나면 기록해요','어떻게 했는지 한 번만 누르면 돼요. 못 했으면 ‘미실시’를 누르세요.'],
  eval:['평가서 초안이 여기 모여요',`기록이 ${NEED}번 모이면 평가 문장이 나와요.`],
@@ -1384,7 +1417,7 @@ const TCOPY={goals:['목표를 넣는 방법을 골라 주세요','평가서 PDF
  /* 사용법: 예시 화면에서 */
  xkids:['먼저 아이와 반을 적어요','실제 이름 대신 별칭을 적어요. 아이마다 통합반이 다르면 아래의 ‘반 더하기’로 반을 나눠요.'],
  xtime:['반 시간표를 적어요','하루 일과를 시간 순서대로 적어요. ‘식사·양치’처럼 시간의 종류를 고르면 알맞은 목표를 그 시간에 넣어 드려요.'],
- xgoals:['평가서 PDF로 목표를 넣어요','‘목표 넣기’를 누르고 나이스 ‘월별 개별화교육평가’ PDF를 고르면 목표를 읽어 와요. 직접 적어도 돼요. 예시에는 미리 넣어 두었어요.'],
+ xgoals:['계획서 PDF로 목표를 넣어요','‘목표 넣기’를 누르고 나이스 ‘월별 개별화교육계획’ PDF를 고르면 목표를 읽어 와요. 직접 적어도 돼요. 예시에는 미리 넣어 두었어요.'],
  xchip:['목표를 한번 눌러 보세요','하루 일과 속에 목표가 들어 있어요. 굵은 줄이 오늘 기록할 목표예요.'],
  xhow:['어떻게 도울지 나와요','활동하기 전에 여기만 보면 돼요.'],
  xmk:['목표에 맞는 활동지를 바로 뽑아요','아이의 목표와 단계에 맞는 활동지 예시예요. 누르고 ‘인쇄하기’만 하면 A4 한 장으로 나와요. 원하는 것이 없으면 AI에게 부탁하거나 직접 만들 수 있어요.'],
