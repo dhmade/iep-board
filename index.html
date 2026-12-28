@@ -1623,7 +1623,7 @@ const TMID=['xinst','xend'],TWIZ={xkids:0,xtime:1};
 const TTAB={xgoals:'today',xchip:'today',xphone:'today',xweek:'week',xcal:'cal',xkid:'kid',xeval:'eval',xset:'today'};
 /* 직접 눌러 보는 장. ‘다음’을 눌러도 눌러 본 것처럼 이어진다. 예시라서 저장되지 않는다 */
 const TACT={xchip(){ui.sel=TR.g;render()},xlv(e){let l=4;if(e)for(const b of document.querySelectorAll('.side .lv button')){const r=b.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)l=+b.dataset.w}
-  const r=recOf(S,ui.date,TR.g);if(!r||r.lv!==l)setLv(TR.g,ui.date,l)}};
+  const r=recOf(S,ui.date,TR.g);/* 되돌아왔다가 ‘다음’으로 가면 눌러 둔 것을 그대로 둔다 */if(!e&&r)return;if(!r||r.lv!==l)setLv(TR.g,ui.date,l)}};
 const TAT={goals:()=>$('#dlg .gadd'),chip:()=>$(`.board .chip[data-v="${TR.g}"]`),lv:()=>$('.task.op .lv'),eval:()=>$('nav [data-v=eval]'),set:()=>$('header [data-a=set]'),
  xkids:()=>$('#dlg .wz.k'),xtime:()=>{/* 표가 길면 첫 줄만 */const w=$('#dlg .wz');return w&&w.offsetHeight>innerHeight*.4?w.firstElementChild:w},
  xgoals:()=>$('header [data-a=goals]'),xchip:()=>TAT.chip(),xhow:()=>$('.side dl ol'),xmk:()=>{/* 창이 작으면 첫 활동지만, 더 작으면 그 이름만 */const l=['.mkbox','.mkp button','.mkp span','.mkbox'].map(q=>$('.side '+q));return l.slice(0,3).find(e=>e&&e.offsetHeight<=innerHeight*.36)||l[3]},xlv:()=>$('.side .lv'),xmore:()=>$('.side .extra'),xweek:()=>{/* 줄이 너무 크면 하루 칸만 */const r=$('main section:last-child .wk tbody tr');return r&&r.offsetHeight>innerHeight*.4?r.querySelector('td:has(.wi)')||r:r},xcal:()=>$('main [data-a=day][data-w=off]'),xkid:()=>$('.rec .ch'),xeval:()=>{/* 칸이 너무 크면 복사 버튼만 */const c=$('.formwrap td:last-child');return c&&c.offsetHeight>innerHeight*.55?c.querySelector('[data-a=copy]'):c},xphone:()=>TAT.set(),xset:()=>TAT.set()};
@@ -1633,8 +1633,11 @@ function tourOpen(steps,g,o){tourEnd();TR={...o,steps,g,i:0,at:'',in:steps[0]===
   TR.box=box;tourStep()}
 /* 설정 창을 열고 그 위에 안내를 다시 올린다. 다른 장으로 가면 닫는다. 적은 것은 저장하지 않는다 */
 function tourWiz(k){if(k in TWIZ){A.wiz(TWIZ[k]);TR.wiz=true;const o=TR.box;o.close();o.showModal()}else if(TR.wiz){TR.wiz=false;W=null;cl()}}
-function tourStep(){const k=TR.steps[TR.i],gd=TR.guide,end=k==='xend',mid=TMID.includes(k);tourWiz(k);if(TTAB[k]&&ui.tab!==TTAB[k])go(TTAB[k]);if(end){if(demo.seen)delete demo.tour;else demo.guided=true}const [h,p]=TCOPY[k],n=TR.steps.length,last=TR.i===n-1;TR.at='';
-  TR.box.innerHTML=`<div class="tdim"></div>${TACT[k]?'<button class="tring" data-a="tpress" aria-label="밝은 곳 누르기"></button>':mid?'':'<div class="tring"></div>'}<section class="tbox" role="status"><h2>${h}</h2>${k==='xinst'?barPic('icon'):''}<p>${p}</p><div class="row"><span class="sub sm">${n>1?`${TR.i+1} / ${n}`:''}</span><div class="row">${end?`<button class="btn" data-a="tstay">예시 더 둘러보기</button><button class="btn pri" data-a="thome">${demo.seen?'내 화면으로 가기':'우리 반 시작하기'}</button>`:`${last&&!TR.in?'':`<button class="btn" data-a="tskip">${gd?'그만 보기':'건너뛰기'}</button>`}${TR.in?'':`<button class="btn pri" data-a="tnext">${last?'마치기':'다음'}</button>`}`}</div></div></section>`;
+/* ‘이전’으로 돌아와도 그 장의 모습이 되게: 목표를 누르기 전이면 닫고, 누른 뒤의 장이면 연다 */
+const TSEL=['xhow','xmk','xlv','xmore'];
+function tourSel(k){const v=TSEL.includes(k)?TR.g:k==='xchip'?null:ui.sel;if(TSEL.includes(k)&&ui.tab!=='today')go('today');if(ui.sel!==v){ui.sel=v;render()}}
+function tourStep(){const k=TR.steps[TR.i],gd=TR.guide,end=k==='xend',mid=TMID.includes(k);tourWiz(k);if(TTAB[k]&&ui.tab!==TTAB[k])go(TTAB[k]);tourSel(k);if(end){if(demo.seen)delete demo.tour;else demo.guided=true}const [h,p]=TCOPY[k],n=TR.steps.length,last=TR.i===n-1;TR.at=TR.sk='';
+  TR.box.innerHTML=`<div class="tdim"></div>${TACT[k]?'<button class="tring" data-a="tpress" aria-label="밝은 곳 누르기"></button>':mid?'':'<div class="tring"></div>'}<section class="tbox" role="status"><h2>${h}</h2>${k==='xinst'?barPic('icon'):''}<p>${p}</p><div class="row"><span class="sub sm">${n>1?`${TR.i+1} / ${n}`:''}</span><div class="row">${end?`${gd&&TR.i?'<button class="btn" data-a="tback">이전</button>':''}<button class="btn" data-a="tstay">예시 더 둘러보기</button><button class="btn pri" data-a="thome">${demo.seen?'내 화면으로 가기':'우리 반 시작하기'}</button>`:`${last&&!TR.in?'':`<button class="btn" data-a="tskip">${gd?'그만 보기':'건너뛰기'}</button>`}${gd&&TR.i?'<button class="btn" data-a="tback">이전</button>':''}${TR.in?'':`<button class="btn pri" data-a="tnext">${last?'마치기':'다음'}</button>`}`}</div></div></section>`;
   if(!mid)TAT[k]()?.scrollIntoView({block:'center',behavior:'instant'});tourPlace();if(!TR)return;(TR.in?$('#dlg [data-a=pdf]'):TR.box.querySelector('.pri'))?.focus({preventScroll:true});
   const me=TR;cancelAnimationFrame(TR.f);const loop=()=>{if(TR!==me)return;tourPlace();if(TR===me)me.f=requestAnimationFrame(loop)};me.f=requestAnimationFrame(loop)}
 /* 화면이 바뀌거나 움직여도 밝은 곳이 따라간다 */
@@ -1666,6 +1669,7 @@ function tourHome(back){A.demoend();if(S.seen){save();if(back){ui.date=back.date
 Object.assign(A,{help:guide,tpress(){const k=TR.steps[TR.i];TACT[k]?.(TR.ev);TR.i++;tourStep()},
  tstay(){tourEnd()},thome(){const b=TR.back;tourEnd();tourHome(b)},
  tnext(){if(TR.guide)TACT[TR.steps[TR.i]]?.();if(++TR.i<TR.steps.length)tourStep();else tourEnd()},
+ tback(){if(TR.i){TR.i--;tourStep()}},
  tskip(){const{in:inn,back}=TR;tourEnd();if(back)tourHome(back);if(inn){delete S.tour;save()}}});
 /* 첫 안내는 창의 버튼을 누르거나 창이 닫히면 할 일을 마친 것 */
 document.addEventListener('click',e=>{if(TR)TR.ev=e.detail?e:null;if(TR?.in&&e.target.closest('[data-a]')&&!e.target.closest('.tour'))tourEnd()},true);
